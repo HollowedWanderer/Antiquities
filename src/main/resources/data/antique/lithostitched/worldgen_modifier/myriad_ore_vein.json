@@ -1,0 +1,22 @@
+{
+  "type": "lithostitched:set_material_rule",
+  "levels": [
+    "minecraft:overworld"
+  ],
+  "target_rules": {
+    "type": "lithostitched:any"
+  },
+  "material_rule": {
+    "type": "antique:ore_vein",
+    "density": "antique:overworld/ore_vein/myriad_density",
+    "filler_block": "minecraft:andesite",
+    "deep_filler_block": "minecraft:smooth_basalt",
+    "filler_gap": "minecraft:overworld/ore_vein/gap",
+    "ore_block": "antique:myriad_ore",
+    "deep_ore_block": "antique:deepslate_myriad_ore",
+    "raw_ore_block": "antique:raw_myriad_block",
+    "raw_ore_chance": 0.02,
+    "richness": "minecraft:overworld/ore_vein/richness"
+  },
+  "injection_type": "append"
+}

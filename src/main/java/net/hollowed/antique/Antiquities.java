@@ -1,14 +1,11 @@
 package net.hollowed.antique;
 
-import com.google.common.base.Predicates;
 import eu.midnightdust.lib.config.MidnightConfig;
 import net.fabricmc.api.ModInitializer;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.item.v1.DefaultItemComponentEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
@@ -21,27 +18,19 @@ import net.hollowed.antique.util.resources.*;
 import net.hollowed.antique.util.delay.TickDelayScheduler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Registry;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.EquipmentSlotGroup;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.*;
-import net.minecraft.world.item.enchantment.Enchantable;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.function.Predicate;
 
 public class Antiquities implements ModInitializer {
 
@@ -49,6 +38,10 @@ public class Antiquities implements ModInitializer {
 
 	public static Identifier id(String string) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, string);
+	}
+
+	public static boolean isAirOrWater(BlockState state) {
+		return state.isAir() || state.getFluidState().getType().equals(Fluids.WATER);
 	}
 
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
@@ -81,143 +74,12 @@ public class Antiquities implements ModInitializer {
 		AntiqueTrackedData.initialize();
 		AntiqueRegistries.initialize();
 		AntiquePoiTypes.initialize();
+		AntiquePackets.initialize();
+		AntiqueComponentModifiers.initialize();
 
 		MidnightConfig.init(MOD_ID, AntiquitiesConfig.class);
 
-		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("staff_transforms"), new MyriadStaffTransformResourceReloadListener());
-		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("pedestal_transforms"), new PedestalDisplayListener());
-		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("cloth_models"), new ClothModelListener());
-		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("cloth_pattern_models"), new ClothPatternModelListener());
-
-		/*
-			Packets
-		 */
-
-		PayloadTypeRegistry.clientboundPlay().register(PedestalPacketPayload.ID, PedestalPacketPayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(SatchelPacketPayload.ID, SatchelPacketPayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(WallJumpPacketPayload.ID, WallJumpPacketPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(WallJumpParticlePacketPayload.ID, WallJumpParticlePacketPayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(CrawlPacketPayload.ID, CrawlPacketPayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(DyePacketPayload.ID, DyePacketPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(IllusionerParticlePacketPayload.ID, IllusionerParticlePacketPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(AddClothItemsPayload.ID, AddClothItemsPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(ShockwaveParticlesPayload.ID, ShockwaveParticlesPayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(TuneAmethystForkPayload.ID, TuneAmethystForkPayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(PouncePacketPayload.ID, PouncePacketPayload.CODEC);
-
-		SatchelPacketReceiver.registerServerPacket();
-		WallJumpPacketReceiver.registerServerPacket();
-		CrawlPacketReceiver.registerServerPacket();
-		DyePacketReceiver.registerServerPacket();
-		TuneAmethystForkReceiver.registerServerPacket();
-		PouncePacketReceiver.registerServerPacket();
-
-		/*
-			Tick Events
-		 */
-
 		ServerTickEvents.END_SERVER_TICK.register(_ -> TickDelayScheduler.tick());
-
-		/*
-			Component Modification
-		 */
-
-		DefaultItemComponentEvents.MODIFY.register(ctx -> ctx.modify(
-				Predicate.isEqual(AntiqueItems.MIRAGE_SILK),
-				(builder, item) -> builder.set(DataComponents.ITEM_NAME, Component.translatable(item.getDescriptionId()).withColor(0xc57dbe))
-		));
-		DefaultItemComponentEvents.MODIFY.register(ctx -> ctx.modify(
-				Predicate.isEqual(AntiqueItems.BAG_OF_TRICKS),
-				(builder, item) -> builder.set(DataComponents.ITEM_NAME, Component.translatable(item.getDescriptionId()).withColor(0xc57dbe))
-		));
-
-		DefaultItemComponentEvents.MODIFY.register(ctx -> ctx.modify(
-				List.of(Items.WOODEN_SPEAR, Items.STONE_SPEAR, Items.IRON_SPEAR, Items.GOLDEN_SPEAR, Items.DIAMOND_SPEAR, Items.NETHERITE_SPEAR),
-				(builder, _) -> builder.set(
-						DataComponents.ATTACK_ANIMATION, new SwingAnimation(SwingAnimationType.STAB, (int)((1.0 / (getAttackSpeed(builder) + 4) - 0.1) * 20.0F))
-				).set(
-						DataComponents.ATTRIBUTE_MODIFIERS,
-						ItemAttributeModifiers.builder()
-								.add(
-										Attributes.ATTACK_DAMAGE,
-										new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, getAttackDamage(builder) + 2, AttributeModifier.Operation.ADD_VALUE),
-										EquipmentSlotGroup.MAINHAND
-								)
-								.add(
-										Attributes.ATTACK_SPEED,
-										new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, 1 / (1.0 / (getAttackSpeed(builder) + 4) - 0.1) - 4, AttributeModifier.Operation.ADD_VALUE),
-										EquipmentSlotGroup.MAINHAND
-								)
-								.build()
-				)
-		));
-
-		DefaultItemComponentEvents.MODIFY.register(ctx -> ctx.modify(
-				List.of(Items.COPPER_SPEAR),
-				(builder, _) -> builder.set(
-						DataComponents.ATTACK_ANIMATION, new SwingAnimation(SwingAnimationType.STAB, (int)((1.0 / (getAttackSpeed(builder) + 4) - 0.1) * 20.0F))
-				).set(
-						DataComponents.ATTRIBUTE_MODIFIERS,
-						ItemAttributeModifiers.builder()
-								.add(
-										Attributes.ATTACK_DAMAGE,
-										new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, getAttackDamage(builder) + 2, AttributeModifier.Operation.ADD_VALUE),
-										EquipmentSlotGroup.MAINHAND
-								)
-								.add(
-										Attributes.ATTACK_SPEED,
-										new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.46, AttributeModifier.Operation.ADD_VALUE),
-										EquipmentSlotGroup.MAINHAND
-								)
-								.build()
-				)
-		));
-
-		DefaultItemComponentEvents.MODIFY.register(ctx -> ctx.modify(
-				List.of(Items.TRIDENT),
-				(builder, _) -> builder
-						.set(
-								DataComponents.ATTACK_ANIMATION, new SwingAnimation(SwingAnimationType.STAB, 18)
-						).set(
-								DataComponents.ATTRIBUTE_MODIFIERS,
-								ItemAttributeModifiers.builder()
-										.add(
-												Attributes.ATTACK_DAMAGE,
-												new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 6, AttributeModifier.Operation.ADD_VALUE),
-												EquipmentSlotGroup.MAINHAND
-										)
-										.add(
-												Attributes.ATTACK_SPEED,
-												new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.8, AttributeModifier.Operation.ADD_VALUE),
-												EquipmentSlotGroup.MAINHAND
-										)
-										.build()
-						).set(
-								DataComponents.ATTACK_RANGE, new AttackRange(1.5F, 4.0F, 1.5F, 5.0F, 0.3F, 1.0F)
-						).set(
-								DataComponents.PIERCING_WEAPON, new PiercingWeapon(true, false, Optional.of(SoundEvents.SPEAR_ATTACK), Optional.of(SoundEvents.SPEAR_HIT))
-						).set(
-								DataComponents.MINIMUM_ATTACK_CHARGE, 1.0F
-						)
-		));
-
-		DefaultItemComponentEvents.MODIFY.register(ctx -> ctx.modify(
-				Predicates.equalTo(Items.BUNDLE).or(Predicates.equalTo(Items.DYED_BUNDLE)),
-				(builder, _) -> builder.set(DataComponents.ENCHANTABLE, new Enchantable(10))
-		));
-
-		DefaultItemComponentEvents.MODIFY.register(ctx -> ctx.modify(
-				List.of(
-						AntiqueItems.CLOTH
-				),
-				(builder, _) -> builder.set(AntiqueDataComponentTypes.CLOTH_TYPE, ResourceKey.create(AntiqueRegistries.CLOTHS, id("cloth")))
-		));
-		DefaultItemComponentEvents.MODIFY.register(ctx -> ctx.modify(
-				List.of(
-						AntiqueItems.MYRIAD_TOOL
-				),
-				(builder, _) -> builder.set(AntiqueDataComponentTypes.MYRIAD_TOOL, MyriadToolComponent.DEFAULT_NO_CLOTH)
-		));
 
 		/*
 			Resource Pack
@@ -225,6 +87,11 @@ public class Antiquities implements ModInitializer {
 
 		FabricLoader.getInstance().getModContainer(MOD_ID).ifPresent((container) ->
 				ResourceLoader.registerBuiltinPack(id("antique"), container, Component.translatable("resourcePack.hmi.name"), PackActivationType.NORMAL));
+
+		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("staff_transforms"), new MyriadStaffTransformResourceReloadListener());
+		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("pedestal_transforms"), new PedestalDisplayListener());
+		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("cloth_models"), new ClothModelListener());
+		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id("cloth_pattern_models"), new ClothPatternModelListener());
 
 		/*
 			Item Group
@@ -237,26 +104,6 @@ public class Antiquities implements ModInitializer {
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(group ->
 				group.insertAfter(Items.WITCH_SPAWN_EGG, AntiqueItems.ILLUSIONER_SPAWN_EGG));
-	}
-
-	private static double getAttackDamage(DataComponentMap.Builder builder) {
-		List<ItemAttributeModifiers.Entry> list = builder.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers();
-		for (ItemAttributeModifiers.Entry entry : list) {
-			if (entry.attribute().equals(Attributes.ATTACK_DAMAGE)) {
-				return entry.modifier().amount();
-			}
-		}
-		return 0;
-	}
-
-	private static double getAttackSpeed(DataComponentMap.Builder builder) {
-		List<ItemAttributeModifiers.Entry> list = builder.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers();
-		for (ItemAttributeModifiers.Entry entry : list) {
-			if (entry.attribute().equals(Attributes.ATTACK_SPEED)) {
-				return entry.modifier().amount();
-			}
-		}
-		return 0;
 	}
 
 	public static final ResourceKey<CreativeModeTab> ANTIQUITIES_ITEMS_GROUP_KEY = ResourceKey.create(BuiltInRegistries.CREATIVE_MODE_TAB.key(), Identifier.fromNamespaceAndPath(MOD_ID, "antiquities_items_group"));
@@ -344,7 +191,6 @@ public class Antiquities implements ModInitializer {
 			itemGroup.accept(AntiqueItems.SATCHEL);
 			itemGroup.accept(AntiqueItems.FUR_BOOTS);
 			itemGroup.accept(AntiqueItems.BILLET_ROD);
-			itemGroup.accept(AntiqueItems.ALLOY_CHARGE);
 			itemGroup.accept(AntiqueItems.AMETHYST_FORK);
 			//itemGroup.accept(AntiqueItems.SCEPTER);
 			itemGroup.accept(AntiqueItems.WARHORN);

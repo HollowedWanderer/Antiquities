@@ -14,6 +14,6 @@ public class AlloyChargeEntity extends ThrowableItemProjectile {
 
     @Override
     protected @NotNull Item getDefaultItem() {
-        return AntiqueItems.ALLOY_CHARGE;
+        return AntiqueItems.BILLET_ROD;
     }
 }

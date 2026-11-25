@@ -61,11 +61,24 @@ public class AntiquitiesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
 
-        ClientTickEvents.START_LEVEL_TICK.register(level -> ((ClothAccess) level).antique$tick());
+        /*
+            Initializers
+         */
 
         AntiqueKeyBindings.initialize();
+        AntiquePackets.initializeClient();
+        AntiqueParticles.initializeClient();
+        CoyoteAttackTimeEvent.initialize();
+
+        MenuScreens.register(AntiqueScreenHandlerType.DYE_TABLE, DyeingScreen::new);
 
         ArmorRenderer.register(new AdventureArmorFeatureRenderer.Factory(), AntiqueItems.MYRIAD_PAULDRONS, AntiqueItems.SATCHEL, AntiqueItems.FUR_BOOTS);
+
+        ClientTickEvents.START_LEVEL_TICK.register(level -> ((ClothAccess) level).antique$tick());
+
+        /*
+            Item Models
+         */
 
         ItemModels.ID_MAPPER.put(Antiquities.id("satchel/selected_item"), SatchelSelectedItemModel.Unbaked.CODEC);
         ItemModels.ID_MAPPER.put(Antiquities.id("bag/selected_item"), BagOfTricksSelectedItemModel.Unbaked.CODEC);
@@ -88,26 +101,12 @@ public class AntiquitiesClient implements ClientModInitializer {
 
         SelectItemModelProperties.ID_MAPPER.put(Antiquities.id("projectile_type"), ProjectileTypeProperty.TYPE);
 
-
-        AntiqueParticles.initializeClient();
-        MenuScreens.register(AntiqueScreenHandlerType.DYE_TABLE, DyeingScreen::new);
-
         /*
             Block Renderers
          */
 
         BlockEntityRenderers.register(AntiqueBlockEntities.PEDESTAL_BLOCK_ENTITY, _ -> new PedestalRenderer());
         BlockEntityRenderers.register(AntiqueBlockEntities.ORNATE_BELL, OrnateBellRenderer::new);
-
-        /*
-            Packets
-         */
-
-        PedestalPacketReceiver.registerClientPacket();
-        WallJumpParticlePacketReceiver.registerClientPacket();
-        IllusionerParticlePacketReceiver.registerClientPacket();
-        AddClothItemsPacketReceiver.registerClientPacket();
-        ShockwaveParticlesReceiver.registerClientPacket();
 
         /*
             Entity Renderers
@@ -127,9 +126,6 @@ public class AntiquitiesClient implements ClientModInitializer {
         EntityRenderers.register(AntiqueEntities.ILLUSIONER_CLONE, IllusionerCloneEntityRenderer::new);
         EntityRenderers.register(AntiqueEntities.SMOKE_BOMB, ThrownItemRenderer::new);
         EntityRenderers.register(AntiqueEntities.CAKE_ENTITY, CakeRenderer::new);
-
-        // Coyote Bite handling
-        CoyoteAttackTimeEvent.init();
 
         // Crawl handling
         ClientTickEvents.END_CLIENT_TICK.register(client -> {

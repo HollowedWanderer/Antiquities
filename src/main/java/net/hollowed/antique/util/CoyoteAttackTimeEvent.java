@@ -41,7 +41,7 @@ public class CoyoteAttackTimeEvent implements ClientTickEvents.EndLevelTick{
         }
     }
 
-    public static void init() {
+    public static void initialize() {
         ClientTickEvents.END_LEVEL_TICK.register(new CoyoteAttackTimeEvent());
     }
 }

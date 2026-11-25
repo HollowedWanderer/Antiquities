@@ -67,6 +67,8 @@
     "items.MyriadAxeBlockMixin",
     "items.NoteBlockMixin",
     "items.SlotMixin",
+    "world.MaterialRulesMixin",
+    "world.MaterialSystemMixin",
     "world.NoiseChunkGeneratorMixin"
   ],
   "injectors": {

@@ -42,6 +42,10 @@ repositories {
 	maven {url = "https://maven.terraformersmc.com/"}
 }
 
+loom {
+	accessWidenerPath = file("src/main/resources/antique.accesswidener")
+}
+
 fabricApi {
 	configureDataGeneration() {
 		client = true
@@ -62,6 +66,9 @@ dependencies {
 
 	// MidnightLib
 	implementation "maven.modrinth:midnightlib:${project.midnightlib_version}"
+
+	// Lithostitched
+	implementation "maven.modrinth:lithostitched:${project.lithostitched_version}"
 
 	// Lemon Lib
 	// modImplementation include ('com.github.Dusty-Development:LemonLib:main-SNAPSHOT')

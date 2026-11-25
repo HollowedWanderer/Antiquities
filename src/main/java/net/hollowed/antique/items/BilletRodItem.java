@@ -18,9 +18,9 @@ import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
-public class AlloyChargeItem extends Item implements ProjectileItem {
+public class BilletRodItem extends Item implements ProjectileItem {
 
-	public AlloyChargeItem(Properties settings) {
+	public BilletRodItem(Properties settings) {
 		super(settings);
 	}
 
@@ -38,7 +38,7 @@ public class AlloyChargeItem extends Item implements ProjectileItem {
 			1.0F
 		);
 		if (world instanceof ServerLevel serverWorld) {
-			AlloyChargeEntity alloyCharge = new AlloyChargeEntity(AntiqueEntities.SMOKE_BOMB, serverWorld);
+			AlloyChargeEntity alloyCharge = new AlloyChargeEntity(AntiqueEntities.ALLOY_CHARGE, serverWorld);
 			alloyCharge.setItem(itemStack);
 			alloyCharge.setPos(user.getEyePosition());
 			alloyCharge.shootFromRotation(user, user.getXRot(), user.getYRot(), 0, 0.5F, 1.0F);
