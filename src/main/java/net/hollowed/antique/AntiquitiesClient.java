@@ -30,6 +30,7 @@ import net.minecraft.client.color.item.ItemTintSources;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.item.ItemModels;
 import net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties;
@@ -119,12 +120,13 @@ public class AntiquitiesClient implements ClientModInitializer {
 
         EntityRenderers.register(AntiqueEntities.CLOTH, ClothEntityRenderer::new);
         EntityRenderers.register(AntiqueEntities.MYRIAD_SHOVEL, MyriadShovelEntityRenderer::new);
-        EntityRenderers.register(AntiqueEntities.MYRIAD_SHOVEL_PART, MyriadShovelPartRenderer::new);
+        EntityRenderers.register(AntiqueEntities.MYRIAD_SHOVEL_PART, NoopRenderer::new);
 
         EntityRenderers.register(AntiqueEntities.BILLET, BilletEntityRenderer::new);
         EntityRenderers.register(AntiqueEntities.ILLUSIONER, IllusionerEntityRenderer::new);
         EntityRenderers.register(AntiqueEntities.ILLUSIONER_CLONE, IllusionerCloneEntityRenderer::new);
         EntityRenderers.register(AntiqueEntities.SMOKE_BOMB, ThrownItemRenderer::new);
+        EntityRenderers.register(AntiqueEntities.ALLOY_CHARGE, ThrownItemRenderer::new);
         EntityRenderers.register(AntiqueEntities.CAKE_ENTITY, CakeRenderer::new);
 
         // Crawl handling
